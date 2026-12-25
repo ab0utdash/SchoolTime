@@ -726,6 +726,35 @@ function settings(){
 function download(content,name,type){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
+async function getScript(profile){
+ const content=bundle(profile),name='SchoolTime.scriptable';
+ const code=JSON.parse(content).script;
+ const type='application/octet-stream';
+ let file,url;
+ try{
+   file=new File([content],name,{type});
+   if(navigator.maxTouchPoints>0&&navigator.share&&navigator.canShare?.({files:[file]})){
+     await navigator.share({files:[file]});
+     return
+   }
+ }catch{}
+ try{url=URL.createObjectURL(file||new Blob([content],{type}))}catch{}
+ const help=t('На iPhone выбери Scriptable или «Сохранить в Файлы». Если файл не открывается, скопируй код ниже и вставь в новый скрипт через «+» в Scriptable.','Wähle Scriptable oder „In Dateien sichern“. Falls das nicht klappt, kopiere den Code in ein neues Skript über „+“ in Scriptable.','Вибери Scriptable або «Зберегти у Файли». Якщо файл не відкривається, скопіюй код нижче в новий скрипт через «+» у Scriptable.','Choose Scriptable or Save to Files on iPhone. If the file does not open, copy the code below into a new script using + in Scriptable.');
+ open('<h2>SchoolTime · Scriptable</h2><p>'+help+'</p><div class="actions">'+
+   (url?'<a class="primary" download="'+name+'" href="'+esc(url)+'">'+ic('download',16)+' '+name+'</a>':'')+
+   btn('scriptCopy',t('Скопировать код','Code kopieren','Скопіювати код','Copy code'),'secondary')+
+   '</div><p role="status"></p><textarea aria-label="SchoolTime" readonly spellcheck="false" rows="6"></textarea>');
+ const field=dialog.querySelector('textarea'),status=dialog.querySelector('[role=status]');
+ field.value=code;
+ dialog.querySelector('[data-act=scriptCopy]').onclick=async()=>{
+   try{await navigator.clipboard.writeText(code);status.textContent=t('Код скопирован','Code kopiert','Код скопійовано','Code copied')}
+   catch{field.focus();field.select();status.textContent=t('Нажми «Скопировать» в меню выделения.','Wähle „Kopieren“ im Auswahlmenü.','Натисни «Скопіювати» в меню виділення.','Tap Copy in the selection menu.')}
+ };
+ if(url){
+   dialog.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
+   if(!navigator.maxTouchPoints)dialog.querySelector('a[download]').click()
+ }
+}
 function render(){
  document.documentElement.lang=lang();document.documentElement.classList.toggle('dark',data.dark);
  header();main.innerHTML=({home,cal:calendar,grid:widgets,settings})[tab]();
@@ -787,7 +816,7 @@ document.addEventListener('click',async e=>{
  if(a==='import'){mode=0;return importDialog()}
  if(a.startsWith('mode')){mode=+a.slice(4);return importDialog()}
  if(a==='read')return readImport();
- if(a==='download')return download(bundle(p()),'SchoolTime.scriptable','application/octet-stream');
+ if(a==='download')return getScript(p());
  if(a==='export')return download(JSON.stringify({schooltime:2,className:data.cls,weeks:p().weeks}),'SchoolTime.json','application/json');
  if(a==='copy'){const code=makeWidget(p());try{await navigator.clipboard.writeText(code);toast(t('Код скопирован','Code kopiert','Код скопійовано',"Code copied"))}catch{open('<h2>SchoolTime</h2><textarea readonly rows="9">'+esc(code)+'</textarea>');$('textarea').select()}return}
  if(a==='reset'||a==='clearWeeks')return open('<h2>'+ (a==='reset'?t('Удалить все профили и расписания на этом устройстве?','Alle lokalen Profile und Pläne löschen?','Видалити всі локальні профілі й розклади?',"Delete all profiles and timetables on this device?"):t('Удалить импортированные недели этого класса?','Importierte Wochen dieser Klasse löschen?','Видалити імпортовані тижні цього класу?',"Delete all imported weeks for this class?"))+'</h2><div class="actions">'+btn('close',backName(),'secondary')+btn(a==='reset'?'erase':'remove',t('Удалить','Löschen','Видалити',"Delete"),'primary')+'</div>');
