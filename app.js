@@ -712,11 +712,17 @@ function iphoneWidgets(){
  const d=now(),ls=getDay(d).lessons,lesson=current(d,ls)||ls[0],next=ls.find(x=>x.n>lesson?.n);
  const mock='<div class="mock s'+preview+'"><div class="line"><b>SchoolTime</b><span>'+esc(data.cls||'9a')+'</span></div><div class="mockBody"><div><small>'+ (lesson?when(lesson):pretty(d))+'</small><h3>'+(lesson?title(lesson):noLessons(getDay(d)))+'</h3><span>'+(lesson?info(lesson):'')+'</span></div>'+(preview===1&&next?'<div><small>'+when(next)+'</small><b>'+title(next)+'</b><br>'+info(next)+'</div>':'')+'</div>'+(preview===2?ls.map(l=>'<div class="mockRow">'+times[l.n-1][0]+' · '+title(l)+' '+room(l)+'</div>').join(''):'')+'</div>';
  return '<div class="dashboard widgets">'+wrap('<h2>'+t('Размер виджета','Widgetgröße','Розмір віджета',"Widget size")+'</h2><div class="toggle">'+names.map((x,i)=>btn('size'+i,x,preview===i?'selected':'')).join('')+'</div><div class="preview">'+mock+'</div><p>'+t('Пример компоновки. Один скрипт для трёх размеров. Размер выбирается на iPhone.','Layoutbeispiel. Ein Skript für alle drei Größen. Größe am iPhone auswählen.','Приклад вигляду. Один скрипт для трьох розмірів. Розмір обери на iPhone.',"One script works with all three sizes. Preview the layout here and select the size on your iPhone.")+'</p>')+
- wrap('<h2>'+addName()+'</h2>'+steps()+'<p class="fine">'+t('Если в расписании есть пара с двумя учителями, выбери «Проверить пару» в Scriptable. Откроется пример без изменения даты на телефоне.','Bei Unterricht mit zwei Lehrkräften kannst du in Scriptable „Stunde testen“ wählen. Das Datum auf dem iPhone bleibt gleich.','Якщо в розкладі є пара з двома вчителями, вибери «Перевірити пару» у Scriptable. Дата на телефоні залишиться без змін.','If two teachers share a class, select “Preview class” in Scriptable to see it without changing the date on your phone.')+'</p><p class="fine">'+t('После изменения курсов замени скрипт в Scriptable. Чтобы обновить данные на сайте, запусти скрипт и выбери «Копировать для сайта», затем «Импорт» на сайте.','Nach Kursänderungen Skript ersetzen. Zum Aktualisieren das Skript starten, „Für Website kopieren“ wählen und auf der Website importieren.','Після зміни курсів заміни скрипт. Для оновлення сайту запусти скрипт і вибери «Копіювати для сайту», потім «Імпорт» на сайті.',"Replace the script in Scriptable after changing courses. To update the website, run the script, choose “Copy for website”, then select “Import” here.")+'</p>'+btn('import',importName(),'link'),'guide')+'</div>'
+ wrap('<h2>'+addName()+'</h2>'+steps()+'<p class="fine">'+t('Для предпросмотра выбери «Проверить пару без входа».','Für die Vorschau wähle „Stunde ohne Anmeldung testen“.','Для перегляду вибери «Перевірити пару без входу».','For a preview, choose “Preview without signing in”.')+'</p><p class="fine">'+t('После изменения курсов замени скрипт в Scriptable. Чтобы обновить данные на сайте, запусти скрипт и выбери «Копировать для сайта», затем «Импорт» на сайте.','Nach Kursänderungen Skript ersetzen. Zum Aktualisieren das Skript starten, „Für Website kopieren“ wählen und auf der Website importieren.','Після зміни курсів заміни скрипт. Для оновлення сайту запусти скрипт і вибери «Копіювати для сайту», потім «Імпорт» на сайті.',"Replace the script in Scriptable after changing courses. To update the website, run the script, choose “Copy for website”, then select “Import” here.")+'</p>'+btn('import',importName(),'link'),'guide')+'</div>'
+}
+function iservRoute(){
+ return t('Главная страница IServ','IServ-Startseite','Головна сторінка IServ','IServ home page')+' → Alle Module → Infobildschirm → '+t('выбери свой класс','eigene Klasse auswählen','вибери свій клас','choose your class')
 }
 function steps(){
- const ready=!demo()&&(p().file||p().manual||p().weeks.length);
- return '<ol><li><a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">'+t('Установи Scriptable','Scriptable installieren','Встанови Scriptable',"Install Scriptable")+'</a></li><li>'+t('Сохрани скрипт, открой его в «Файлах» и выбери Scriptable. Если файл не открывается, скопируй код и вставь в новый скрипт через «+».','Skript speichern und in „Dateien“ mit Scriptable öffnen. Alternativ Code kopieren und über „+“ in ein neues Skript einfügen.','Збережи скрипт, відкрий у «Файлах» через Scriptable. Або скопіюй код і встав у новий скрипт через «+».',"Save the script, open it in Files and select Scriptable. If it won’t open, copy the code and tap + in Scriptable to create a new script.")+'<div class="actions">'+(ready?btn('download',ic('download',17)+t('Скачать скрипт','Skript laden','Завантажити скрипт',"Download script"),'primary')+btn('copy',ic('copy',17)+t('Код','Code','Код',"Code"),'secondary'):btn(demo()?'setup':'guide',setupName(),'primary'))+'</div></li><li>'+t('Запусти скрипт. Если указан путь к расписанию, войди в IServ в открывшемся окне и закрой окно. Без пути доступна только сохранённая копия.','Skript starten. Bei hinterlegtem Pfad in IServ anmelden und Fenster schließen. Ohne Pfad steht nur die gespeicherte Kopie bereit.','Запусти скрипт. Якщо вказано шлях, увійди в IServ та закрий вікно. Без шляху доступна лише збережена копія.',"Run the script. If a class file is configured, sign in to IServ and close the sign-in window. Otherwise the script uses only the saved timetable.")+'</li><li>'+t('Удерживай фон экрана iPhone → «Править» → «Добавить виджет» → Scriptable. Выбери размер.','Auf dem iPhone Hintergrund gedrückt halten → Bearbeiten → Widget hinzufügen → Scriptable. Größe wählen.','Утримуй фон екрана iPhone → «Змінити» → «Додати віджет» → Scriptable. Обери розмір.',"Touch and hold an empty spot on the Home Screen. Tap Edit, then Add Widget. Find Scriptable and choose a size.")+'<div class="visual"><span>'+ic('plus')+' '+widName()+'</span>'+ic('right',16)+'<span>'+ic('grid')+' Scriptable</span></div></li><li>'+t('Удерживай виджет → «Изменить виджет» → Script → SchoolTime.','Widget gedrückt halten → Widget bearbeiten → Script → SchoolTime.','Утримуй віджет → «Змінити віджет» → Script → SchoolTime.',"Touch and hold the widget, tap Edit Widget and select SchoolTime under Script.")+'<div class="visual"><span>Script</span>'+ic('right',16)+'<span>'+ic('check',16)+' SchoolTime</span></div></li></ol>'
+ const ready=!demo()&&(p().file||p().manual||p().weeks.length||directoryWeek(p().cls));
+ return '<ol><li><a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">'+t('Установи Scriptable','Scriptable installieren','Встанови Scriptable',"Install Scriptable")+'</a></li><li>'+t('Нажми «Код». В Scriptable нажми «+», вставь скопированный код и назови скрипт SchoolTime.','Tippe auf „Code“. Tippe in Scriptable auf „+“, füge den Code ein und nenne das Skript SchoolTime.','Натисни «Код». У Scriptable натисни «+», встав скопійований код і назви скрипт SchoolTime.','Tap “Code”. In Scriptable, tap +, paste the code and name the script SchoolTime.')+
+ '<div class="actions">'+(ready?btn('copy',ic('copy',17)+t('Код','Code','Код','Code'),'primary'):btn(demo()?'setup':'guide',setupName(),'primary'))+'</div></li><li>'+
+ t('Запусти скрипт и выбери «Открыть IServ». При необходимости войди в аккаунт. Если при первом запуске открылась главная страница IServ, пройди по этому пути.','Starte das Skript und wähle „IServ öffnen“. Melde dich bei Bedarf an. Wenn beim ersten Start die IServ-Startseite erscheint, folge diesem Pfad.','Запусти скрипт і вибери «Відкрити IServ». За потреби увійди. Якщо під час першого запуску відкрилася головна сторінка IServ, перейди цим шляхом.','Run the script and choose “Open IServ”. Sign in if needed. If the IServ home page opens on the first run, follow this path.')+
+ '<p><strong>'+iservRoute()+'</strong></p>'+t('Когда увидишь расписание, нажми «Готово».','Tippe auf „Fertig“, sobald du den Stundenplan siehst.','Коли побачиш розклад, натисни «Готово».','Once you see the timetable, tap Done.')+'</li><li>'+t('Удерживай фон экрана iPhone → «Править» → «Добавить виджет» → Scriptable. Выбери размер.','Auf dem iPhone Hintergrund gedrückt halten → Bearbeiten → Widget hinzufügen → Scriptable. Größe wählen.','Утримуй фон екрана iPhone → «Змінити» → «Додати віджет» → Scriptable. Обери розмір.',"Touch and hold an empty spot on the Home Screen. Tap Edit, then Add Widget. Find Scriptable and choose a size.")+'<div class="visual"><span>'+ic('plus')+' '+widName()+'</span>'+ic('right',16)+'<span>'+ic('grid')+' Scriptable</span></div></li><li>'+t('Удерживай виджет → «Изменить виджет» → Script → SchoolTime.','Widget gedrückt halten → Widget bearbeiten → Script → SchoolTime.','Утримуй віджет → «Змінити віджет» → Script → SchoolTime.',"Touch and hold the widget, tap Edit Widget and select SchoolTime under Script.")+'<div class="visual"><span>Script</span>'+ic('right',16)+'<span>'+ic('check',16)+' SchoolTime</span></div></li></ol>'
 }
 function settings(){
  const item=(act,icon,name,detail='')=>btn(act,ic(icon,22)+'<div><b>'+name+'</b><small>'+detail+'</small></div>'+ic('right',17),'item');
@@ -725,35 +731,6 @@ function settings(){
 }
 function download(content,name,type){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-}
-async function getScript(profile){
- const content=bundle(profile),name='SchoolTime.scriptable';
- const code=JSON.parse(content).script;
- const type='application/octet-stream';
- let file,url;
- try{
-   file=new File([content],name,{type});
-   if(navigator.maxTouchPoints>0&&navigator.share&&navigator.canShare?.({files:[file]})){
-     await navigator.share({files:[file]});
-     return
-   }
- }catch{}
- try{url=URL.createObjectURL(file||new Blob([content],{type}))}catch{}
- const help=t('На iPhone выбери Scriptable или «Сохранить в Файлы». Если файл не открывается, скопируй код ниже и вставь в новый скрипт через «+» в Scriptable.','Wähle Scriptable oder „In Dateien sichern“. Falls das nicht klappt, kopiere den Code in ein neues Skript über „+“ in Scriptable.','Вибери Scriptable або «Зберегти у Файли». Якщо файл не відкривається, скопіюй код нижче в новий скрипт через «+» у Scriptable.','Choose Scriptable or Save to Files on iPhone. If the file does not open, copy the code below into a new script using + in Scriptable.');
- open('<h2>SchoolTime · Scriptable</h2><p>'+help+'</p><div class="actions">'+
-   (url?'<a class="primary" download="'+name+'" href="'+esc(url)+'">'+ic('download',16)+' '+name+'</a>':'')+
-   btn('scriptCopy',t('Скопировать код','Code kopieren','Скопіювати код','Copy code'),'secondary')+
-   '</div><p role="status"></p><textarea aria-label="SchoolTime" readonly spellcheck="false" rows="6"></textarea>');
- const field=dialog.querySelector('textarea'),status=dialog.querySelector('[role=status]');
- field.value=code;
- dialog.querySelector('[data-act=scriptCopy]').onclick=async()=>{
-   try{await navigator.clipboard.writeText(code);status.textContent=t('Код скопирован','Code kopiert','Код скопійовано','Code copied')}
-   catch{field.focus();field.select();status.textContent=t('Нажми «Скопировать» в меню выделения.','Wähle „Kopieren“ im Auswahlmenü.','Натисни «Скопіювати» в меню виділення.','Tap Copy in the selection menu.')}
- };
- if(url){
-   dialog.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
-   if(!navigator.maxTouchPoints)dialog.querySelector('a[download]').click()
- }
 }
 function render(){
  document.documentElement.lang=lang();document.documentElement.classList.toggle('dark',data.dark);
@@ -816,7 +793,6 @@ document.addEventListener('click',async e=>{
  if(a==='import'){mode=0;return importDialog()}
  if(a.startsWith('mode')){mode=+a.slice(4);return importDialog()}
  if(a==='read')return readImport();
- if(a==='download')return getScript(p());
  if(a==='export')return download(JSON.stringify({schooltime:2,className:data.cls,weeks:p().weeks}),'SchoolTime.json','application/json');
  if(a==='copy'){const code=makeWidget(p());try{await navigator.clipboard.writeText(code);toast(t('Код скопирован','Code kopiert','Код скопійовано',"Code copied"))}catch{open('<h2>SchoolTime</h2><textarea readonly rows="9">'+esc(code)+'</textarea>');$('textarea').select()}return}
  if(a==='reset'||a==='clearWeeks')return open('<h2>'+ (a==='reset'?t('Удалить все профили и расписания на этом устройстве?','Alle lokalen Profile und Pläne löschen?','Видалити всі локальні профілі й розклади?',"Delete all profiles and timetables on this device?"):t('Удалить импортированные недели этого класса?','Importierte Wochen dieser Klasse löschen?','Видалити імпортовані тижні цього класу?',"Delete all imported weeks for this class?"))+'</h2><div class="actions">'+btn('close',backName(),'secondary')+btn(a==='reset'?'erase':'remove',t('Удалить','Löschen','Видалити',"Delete"),'primary')+'</div>');
