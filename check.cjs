@@ -8,7 +8,19 @@ assert.equal(Object.keys(courseDirectory).length,0);
 assert(!settings().includes('shareClass'));
 assert.equal(getDay(date("2027-01-11"),null).lessons.length,4);
 assert(holiday("2027-01-09")&&!holiday("2027-01-11"));
-for(data.lang=0;data.lang<3;data.lang++){
+const lesson=(teacher,room='A',cancelled=false)=>({subject:'Deu',teacher,room,cancelled});
+const group=[{family:'german',subject:'Deu',teacher:'X'}];
+assert.equal(selectLesson([lesson('X'),lesson('Y')],1,group).teacher,'X + Y');
+assert.equal(selectLesson([lesson('X','A',true),lesson('Y')],1,group).teacher,'Y');
+assert(selectLesson([lesson('X','A',true),lesson('Y','A',true)],1,group).cancelled);
+assert.equal(teachingTeams([lesson('X'),lesson('Y','B')]).length,2);
+assert.equal(teachingTeams([lesson('X',''),lesson('Y','')]).length,2);
+for(data.lang=0;data.lang<4;data.lang++){
+  if(data.lang===3){
+    assert(settings().includes('Language'));
+    assert.equal(title(lesson('X')),'German');
+    assert(makeWidget(getProfile('5a')).includes('Preview class'));
+  }
   widgetOS='';assert(widgets().includes('device-ios')&&widgets().includes('device-android'));
   widgetOS='android';assert(!widgets().includes('Scriptable')&&widgets().includes('Chrome'));
   widgetOS='ios';assert(widgets().includes('Scriptable')&&!widgets().includes('Android'));

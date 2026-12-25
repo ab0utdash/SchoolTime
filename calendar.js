@@ -15,7 +15,7 @@ function calendarEvents(mon,profile){
      const [start,end]=times[pair.n-1].map(minutes);
      (pair.parts||[pair]).forEach((part,i)=>{
        if(part.cancelled||part.holiday)return;
-       const name=part.unknown?t('Уточни группу','Kurs prüfen','Уточни групу'):subject(part)[data.lang];
+       const name=part.unknown?t('Уточни группу','Kurs prüfen','Уточни групу',"Check your group"):subject(part)[data.lang];
        const from=start+45*i,to=pair.parts?from+45:end;
        events.push({start:calendarInstant(d,from),end:calendarInstant(d,to),name,room:part.room||'',teacher:part.teacher||''});
      });

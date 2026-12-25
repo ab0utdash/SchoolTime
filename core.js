@@ -12,7 +12,9 @@ function pairLessons(raw,day,groups){
    if(!a&&!b)continue;
    if(!a||!b){pairs.push(a||b);continue}
    if(a.holiday!==b.holiday&&(a.holiday||b.holiday)){pairs.push(a.holiday?b:a);continue}
-   const same=['subject','teacher','room'].every(k=>normalize(a[k])===normalize(b[k])) &&
+   const staff=x=>x.teacher?.split(' + ').map(normalize).sort().join(' + ')||'';
+   const same=staff(a)===staff(b)&&courseKey(a.subject)===courseKey(b.subject)&&
+     normalize(a.room).replace(/\s+/g,'')===normalize(b.room).replace(/\s+/g,'')&&
      ['unknown','cancelled','changed'].every(k=>!!a[k]===!!b[k]);
    if(same){pairs.push(a);continue}
    pairs.push({n,parts:[a,b],subject:join(a.subject,b.subject),teacher:join(a.teacher,b.teacher),room:join(a.room,b.room),
@@ -41,9 +43,61 @@ function family(v) {
  if(/^inf_[12]$/.test(n))return "informatics";
  return "";
 }
+function englishSubject(v){
+ const code=courseKey(v);
+ const main={english:'English',math:'Mathematics',german:'German'}[family(code)];
+ if(main)return main;
+ const labels={bio:'Biology',ge:'History',sport:'PE',ch:'Chemistry',che:'Chemistry',
+   inf:'Computer science',inf_1:'Computer science',inf_2:'Computer science',ph:'Physics',phy:'Physics',
+   klara:'Class council',bo:'Careers','bo /':'Careers',wirt:'Economics',erd:'Geography',
+   ges:'Social studies',nawi:'Science',weno:'Values and norms',pol:'Politics',kunst:'Art',
+   swi:'Swimming',hw:'Home economics',tec:'Technology',textil:'Textiles',werk:'Crafts',
+   prwirt:'Economics',prfra:'French',prkubi:'Cultural education',prgs1:'Health and social care',
+   wpmkunst:'Art',wpmfilz:'Felting',wpkpdaz:'German as a second language',wpkpfranz:'French',
+   wpkphw:'Home economics',wpkpku1:'Art',wpkpku2:'Art',wpkpspo:'PE',wpkpwer:'Crafts',
+   weihnachtsferien:'Christmas holidays'};
+ if(/^prtec\d*$/.test(code))return 'Technology';
+ if(/^prinf\d*$/.test(code))return 'Computer science';
+ if(/^weihnachtsfeier\b/.test(code))return 'Christmas party';
+ return Object.prototype.hasOwnProperty.call(labels,code)?labels[code]:v;
+}
+// Called for ONE class and ONE original Untis slot, before pairing halves.
+function teachingTeams(items){
+ const bucket=new Map(),rows=[];
+ for(const item of items){
+   const room=normalize(item.room).replace(/\s+/g,''),course=courseKey(item.subject);
+   if(item.event||item.holiday||!course||!room||/^[-–—?]+$/.test(room)){
+     rows.push([item]);continue
+   }
+   const key=JSON.stringify([course,room]);
+   if(!bucket.has(key)){const group=[];bucket.set(key,group);rows.push(group)}
+   bucket.get(key).push(item);
+ }
+ return rows.map(group=>{
+   if(group.length===1)return group[0];
+   const names=teachers=>{
+     const byCode=new Map();
+     for(const x of teachers){
+       const key=normalize(x.teacher);
+       if(key&&!/^[-–—?]+$/.test(key))byCode.set(key,x.teacher.trim())
+     }
+     return Array.from(byCode.values())
+   };
+   const active=group.filter(x=>!x.cancelled);
+   const current=active.length?active:group;
+   const team=names(group);
+   return {...current[0],team,teacher:names(current).join(' + '),cancelled:!active.length,
+     changed:current.some(x=>x.changed)||(active.length>0&&active.length<group.length)}
+ })
+}
+function matchesTeacher(item,teacher){
+ if(!teacher)return true;
+ const codes=item.team||[item.teacher];
+ return teacher.split(' + ').some(code=>codes.some(other=>normalize(code)===normalize(other)))
+}
 function selectLesson(items,n,groups=CFG.groups){
  if(!items.length)return null;
- let candidates=items.slice();
+ let candidates=teachingTeams(items);
  for(const group of groups){
    if(!group.subject)continue;
    const related=candidates.filter(i=>family(i.subject)===group.family&&group.family);
@@ -52,7 +106,7 @@ function selectLesson(items,n,groups=CFG.groups){
    candidates=candidates.filter(i=>!related.includes(i)).concat(same);
    if(!candidates.length)return {n,subject:group.subject,teacher:"",room:"",unknown:true};
  }
- const preferred=candidates.filter(i=>groups.some(g=>courseKey(g.subject)===courseKey(i.subject)&&(!g.teacher||normalize(g.teacher)===normalize(i.teacher))));
+ const preferred=candidates.filter(i=>groups.some(g=>courseKey(g.subject)===courseKey(i.subject)&&matchesTeacher(i,g.teacher)));
  if(!preferred.length&&candidates.length>1){
    const replacements=candidates.filter(i=>i.changed&&!i.cancelled&&i.room&&groups.some(g=>
      courseKey(g.subject)===courseKey(i.subject)&&g.teacher&&g.rooms?.includes(i.room)));
@@ -88,7 +142,7 @@ function parseUntis(html, className) {
   const classHeader = Array.from(d.querySelectorAll("center > font")).some(f => clean(f.textContent) === className);
   if (!firstTable || !date || !classHeader) {
     if (d.querySelector('input[type="password"]')) throw new Error("AUTH_REQUIRED");
-    throw new Error("FORMAT: не найдено расписание класса или даты");
+    throw new Error("FORMAT: CLASS_DATE");
   }
   const toISO = s => { const [a,b,c] = s.split("."); return c+"-"+b.padStart(2,"0")+"-"+a.padStart(2,"0"); };
   const rows = Array.from(firstTable.rows);
@@ -125,8 +179,12 @@ function parseUntis(html, className) {
           /(?:color\s*:\s*(?:red|#ff0000))/i.test(row.outerHTML);
         const cancelled=!!cells[0].querySelector("strike,s,del") ||
           /text-decoration\s*:\s*line-through/i.test(cells[0].outerHTML);
-        const teacher=clean(cells[1] && cells[1].textContent);
-        list.push({subject:subject.replace(/^\?+|\?+$/g,''),teacher:/^[?—–\s-]+$/.test(teacher)?"":teacher,room:clean(cells[2] && cells[2].textContent),changed,cancelled,event:false,holiday:false});
+        const teacherCell=cells[1]?.cloneNode(true);
+        const struck=teacherCell?.querySelectorAll('strike,s,del,[style*="line-through" i]');
+        struck?.forEach(node=>node.remove());
+        const absent=/text-decoration[^;]*line-through/i.test(teacherCell?.getAttribute('style')||'');
+        const teacher=absent?'':clean(teacherCell?.textContent);
+        list.push({subject:subject.replace(/^\?+|\?+$/g,''),teacher:/^[?—–\s-]+$/.test(teacher)?"":teacher,room:clean(cells[2] && cells[2].textContent),changed:changed||absent||!!struck?.length,cancelled,event:false,holiday:false});
       } else {
         const v=clean(row.textContent);
         if (!v || /^\d+\)$/.test(v) || /^(?:\d+\.\s*)?große pause$|^mittag$/i.test(v)) continue;
@@ -146,7 +204,7 @@ function parseUntis(html, className) {
       result[day][n-1]=items.filter((it,i)=>items.findIndex(other=>JSON.stringify(other)===JSON.stringify(it))===i);
     }
   }
-  if (!numbered) throw new Error("FORMAT: номера уроков не найдены");
+  if (!numbered) throw new Error("FORMAT: LESSON_NUMBER");
   return {start:toISO(date[1]),end:toISO(date[2]),days:result};
 }
 

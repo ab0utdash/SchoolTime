@@ -218,6 +218,9 @@ dialog{padding:24px 16px;max-height:92dvh}.course,.groupLabels{font-size:.81rem;
 .otherWeek{margin:11px 0 17px;font-size:.87rem}
 .otherWeek>summary{cursor:pointer;color:var(--sub);font-weight:600}
 .course .teacher{display:contents}
+.course .teacher>[hidden]{display:none}
+.teamTeachers{border-radius:11px;background:var(--pale);color:var(--accent);padding:9px 10px;overflow-wrap:anywhere;line-height:1.35}
+.teamTeachers small{font-size:.84rem;color:var(--text);margin-top:4px}
 .course .teacher>small,.course .teacher>.helpLink{grid-column:2/-1;justify-self:start}
 .course .teacherHints{grid-column:2/-1;margin:0 0 3px;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .course .teacherPick{gap:4px;padding:8px 10px;justify-content:start;align-content:center;min-height:44px}

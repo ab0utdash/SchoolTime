@@ -21,24 +21,26 @@ async function openClassLink(){
  try{
    const rows=await readClassLink(cls,encoded);
    open('<div class="eyebrow">SchoolTime · 11–17.01.2027</div><h2>'+
-     t('Расписание класса ','Stundenplan für ','Розклад класу ')+esc(cls)+'</h2><p>'+
-     t('Сохрани неделю на этом устройстве и выбери свои курсы. Если у тебя уже есть расписание из IServ, оно останется в приоритете.','Speichere die Woche auf diesem Gerät und wähle deine Kurse. Bereits importierte Wochen haben Vorrang.','Збережи тиждень на цьому пристрої та обери свої курси. Раніше імпортовані дані мають пріоритет.')+'</p><div class="actions">'+
-     btn('acceptClass',t('Принять и выбрать курсы','Übernehmen und Kurse wählen','Прийняти й обрати курси'),'primary')+btn('close',t('Отмена','Abbrechen','Скасувати'),'secondary')+'</div>');
+     t('Расписание класса ','Stundenplan für ','Розклад класу ',"Timetable for class ")+esc(cls)+'</h2><p>'+
+     t('Сохрани неделю на этом устройстве и выбери свои курсы. Если у тебя уже есть расписание из IServ, оно останется в приоритете.','Speichere die Woche auf diesem Gerät und wähle deine Kurse. Bereits importierte Wochen haben Vorrang.','Збережи тиждень на цьому пристрої та обери свої курси. Раніше імпортовані дані мають пріоритет.',"Save the week on this device and choose your courses. Any timetable you’ve already imported from IServ will still take priority.")+'</p><div class="actions">'+
+     btn('acceptClass',t('Принять и выбрать курсы','Übernehmen und Kurse wählen','Прийняти й обрати курси',"Accept and choose courses"),'primary')+btn('close',t('Отмена','Abbrechen','Скасувати',"Cancel"),'secondary')+'</div>');
    dialog.querySelector('[data-act="acceptClass"]').onclick=e=>{
      e.stopPropagation();
      data.classLinks={...data.classLinks,[cls]:encoded};
      courseDirectory[cls]=rows;savedTimetables.delete(cls);
+     clearSharedTeachers(data.profiles[cls]);
      if(!save())return;
      draft=getProfile(cls);step=1;editDay=0;wizard()
    }
  }catch{
-   open('<h2>SchoolTime</h2><p>'+t('Не удалось открыть приглашение. Открой полную ссылку в актуальной версии Safari или Chrome.','Der Link konnte nicht geöffnet werden. Öffne den vollständigen Link in einer aktuellen Version von Safari oder Chrome.','Не вдалося відкрити запрошення. Відкрий повне посилання в оновленому Safari або Chrome.')+'</p>'+btn('close','OK','primary'))
+   open('<h2>SchoolTime</h2><p>'+t('Не удалось открыть приглашение. Открой полную ссылку в актуальной версии Safari или Chrome.','Der Link konnte nicht geöffnet werden. Öffne den vollständigen Link in einer aktuellen Version von Safari oder Chrome.','Не вдалося відкрити запрошення. Відкрий повне посилання в оновленому Safari або Chrome.',"The invitation could not be opened. Open the full link in an up-to-date version of Safari or Chrome.")+'</p>'+btn('close','OK','primary'))
  }
 }
 async function restoreClassLinks(){
  await Promise.all(Object.entries(data.classLinks||{}).map(async ([cls,encoded])=>{
    try{const rows=await readClassLink(cls,encoded);courseDirectory[cls]=rows}catch{}
  }));
+ Object.values(data.profiles).forEach(clearSharedTeachers);
  resetDay();render();
  window.addEventListener('hashchange',openClassLink);
  await openClassLink()
