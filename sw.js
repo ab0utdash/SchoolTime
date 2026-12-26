@@ -1,4 +1,4 @@
-const id='schooltime-class-2.10.1';
+const id='schooltime-class-2.11.0';
 const shell=['./','./index.html','./style.css','./feedback.css','./feedback.js','./app.js','./sharing.js','./calendar.js','./directory.js','./core.js','./widget.js','./logo.svg','./owl.svg','./400Regular.woff','./700Bold.woff','./manifest.webmanifest','./i180.png','./i192.png','./i512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(id).then(c=>c.addAll(shell.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('schooltime-')&&k!==id).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

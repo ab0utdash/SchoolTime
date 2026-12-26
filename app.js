@@ -679,36 +679,20 @@ function widgets(){
  const android=t('Другие (Android)','Andere (Android)','Інші (Android)',"Other (Android)");
  if(!widgetOS)return pageTitle(widName(),t('Выбери свой телефон','Wähle dein Smartphone','Обери свій телефон',"Choose your phone"))+
    '<div class="devices">'+deviceCard('ios','iPhone (iOS)',t('Виджет через Scriptable','Widget mit Scriptable','Віджет через Scriptable',"Widget with Scriptable"))+
-   deviceCard('android',android,t('Виджет календаря или ярлык','Kalender-Widget oder Verknüpfung','Віджет календаря або ярлик',"Calendar widget or shortcut"))+'</div>';
+   deviceCard('android',android,t('Установить SchoolTime · APK','SchoolTime installieren · APK','Встановити SchoolTime · APK','Install SchoolTime · APK'))+'</div>';
  const title=pageTitle(widName(),widgetOS==='ios'?'iPhone (iOS)':android,
    btn('grid',ic('phone')+t('Сменить телефон','Gerät wechseln','Змінити телефон',"Change phone"),'secondary'));
  return title+(widgetOS==='ios'?iphoneWidgets():androidWidgets())
 }
 function androidWidgets(){
- const shortcut=wrap('<h2>'+t('Ярлык SchoolTime','SchoolTime-Verknüpfung','Ярлик SchoolTime',"SchoolTime shortcut")+'</h2>'+
-   '<p>'+t('Открывай расписание одним нажатием. Нужен только телефон.','Öffne den Stundenplan mit einem Tippen. Dein Smartphone reicht aus.','Відкривай розклад одним дотиком. Потрібен лише телефон.',"Open your timetable with one tap. All you need is your phone.")+'</p>'+
-   '<div class="androidPreview"><img width="66" height="66" src="./i192.png" alt="">SchoolTime</div>'+
-   '<ol><li>'+t('Открой эту страницу в Chrome на Android.','Öffne diese Seite in Chrome auf Android.','Відкрий цю сторінку у Chrome на Android.',"Open this page in Chrome on Android.")+'</li><li>'+
-   t('Нажми ⋮ и выбери «Установить и создать ярлык» или «Добавить на главный экран».','Tippe auf ⋮ und dann auf „Zum Startbildschirm hinzufügen“ oder „Installieren und Verknüpfung erstellen“.','Натисни ⋮ та вибери «Установити й створити ярлик» або «Додати на головний екран».',"Tap ⋮ and choose “Install and create shortcut” or “Add to Home screen”.")+'</li><li>'+
-   t('Нажми «Установить» или «Создать ярлык» и подтверди добавление.','Wähle „Installieren“ oder „Verknüpfung erstellen“ und bestätige.','Вибери «Установити» або «Створити ярлик» і підтвердь додавання.',"Choose “Install” or “Create shortcut” and confirm.")+'</li></ol>');
- let picker=btn('setup',ic('cap')+setupName(),'primary');
- if(p()){
-   const mon=exportMonday||(exportMonday=firstExportWeek());
-   const events=calendarEvents(mon,p());
-   picker='<div class="androidWeek"><b>'+esc(data.cls)+'</b>'+arrows('exportWeek',pretty(mon)+' – '+pretty(plusDay(mon,4))+' · '+mon.getFullYear())+'</div>'+
-     (events.length?btn('ics',ic('download',17)+t('Скачать неделю','Woche herunterladen','Завантажити тиждень',"Download week")+' (.ics)','primary'):
-     '<p>'+t('За эту неделю нет пар для экспорта. Выбери другую или загрузи расписание.','Keine Termine für diese Woche. Wechsle die Woche oder importiere einen Plan.','Цього тижня немає пар для експорту. Обери інший тиждень або завантаж розклад.',"No classes to export for this week. Choose another week or import your timetable.")+'</p>'+btn('import',importName(),'soft'))
- }
- const calendar=wrap('<h2>'+t('Виджет Google Календаря','Google Kalender-Widget','Віджет Google Календаря',"Google Calendar widget")+'</h2><p>'+
- t('Пары видны прямо на экране. Для импорта понадобится компьютер.','Sieh die Stunden direkt auf dem Startbildschirm. Zum Import brauchst du einen Computer.','Пари видно на головному екрані. Для імпорту потрібен комп’ютер.',"See classes on your home screen. You’ll need a computer for the import.")+'</p><ol><li>'+
- t('Выбери свой класс и курсы, затем скачай расписание на одну неделю.','Wähle Klasse und Kurse und lade eine Woche herunter.','Обери свій клас і курси та завантаж розклад на один тиждень.',"Choose your class and courses, then download one week of your timetable.")+
- '<div class="weekDownload">'+picker+'</div></li><li>'+
- t('На компьютере открой ','Öffne am Computer ','На комп’ютері відкрий ',"On a computer, open ")+'<a href="https://calendar.google.com/calendar/u/0/r/settings/export" target="_blank" rel="noopener noreferrer">'+t('Google Календарь','Google Kalender','Google Календар',"Google Calendar")+'</a>'+
- t('. В настройках выбери «Импорт и экспорт», укажи файл .ics и свой личный календарь. Нажми «Импорт».','. Wähle in den Einstellungen „Importieren & Exportieren“, die ICS-Datei und deinen privaten Kalender. Klicke auf „Importieren“.','. У налаштуваннях обери «Імпорт і експорт», файл .ics та особистий календар. Натисни «Імпортувати».',". In Settings, choose “Import & export”. Select the .ics file and your personal calendar, then click “Import”.")+'</li><li>'+
- t('На телефоне открой Google Календарь с тем же аккаунтом. Проверь, что пары появились.','Öffne Google Kalender auf dem Telefon mit demselben Konto und prüfe die Termine.','На телефоні відкрий Google Календар із тим самим обліковим записом і перевір, чи з’явилися пари.',"Open Google Calendar on your phone with the same account and check that your classes are there.")+'</li><li>'+
- t('Удерживай пустое место на главном экране. Открой «Виджеты», найди «Календарь» и перетащи «Расписание» на экран.','Halte eine freie Stelle auf dem Startbildschirm gedrückt. Wähle unter „Widgets“ den Kalender und ziehe die Terminübersicht auf den Bildschirm.','Утримуй порожнє місце на головному екрані. Відкрий «Віджети», знайди «Календар» і перетягни «Розклад» на екран.',"Touch and hold an empty spot on the home screen. Open Widgets, find Calendar and drag the Schedule widget to your screen.")+'</li></ol><p class="fine">'+
- t('Файл содержит пары, кабинеты и коды учителей. Замены не синхронизируются. При изменениях поправь события вручную.','Die Datei enthält Stunden, Räume und Lehrerkürzel. Änderungen musst du im Kalender selbst nachtragen.','Файл містить пари, кабінети й коди вчителів. Заміни не синхронізуються. Змінюй події вручну.',"The file includes classes, rooms and teacher codes. Changes do not sync automatically. Update events manually.")+'</p>','guide');
- return '<div class="dashboard widgets">'+calendar+shortcut+'</div>'
+ const steps=[
+ t('Нажми «Установить» и дождись загрузки APK. Открой файл из уведомления или папки «Загрузки».','Tippe auf „Installieren“. Öffne die heruntergeladene APK über die Benachrichtigung oder im Ordner „Downloads“.','Натисни «Встановити». Відкрий завантажений APK зі сповіщення або папки «Завантаження».','Tap Install. Open the downloaded APK from the notification or your Downloads folder.'),
+ t('Если Android запросит разрешение, разреши установку из этого источника. Вернись и нажми «Установить» или «Обновить». После установки разрешение можно отключить.','Falls Android nachfragt, erlaube die Installation aus dieser Quelle. Gehe zurück und tippe auf „Installieren“ oder „Aktualisieren“. Danach kannst du die Erlaubnis wieder entziehen.','Якщо Android попросить дозвіл, дозволь установку з цього джерела. Повернися й натисни «Встановити» або «Оновити». Потім дозвіл можна вимкнути.','If prompted, allow installs from this source. Go back and tap Install or Update. You can turn the permission off afterwards.'),
+ t('Открой SchoolTime, выбери класс и настрой расписание. В разделе «Виджеты» нажми «Добавить виджет».','Öffne SchoolTime, wähle deine Klasse und richte den Stundenplan ein. Tippe unter „Widgets“ auf „Widget hinzufügen“.','Відкрий SchoolTime, обери клас і налаштуй розклад. У розділі «Віджети» натисни «Додати віджет».','Open SchoolTime, choose your class and set up your timetable. Go to Widgets and tap Add widget.')
+ ];
+ return wrap('<div class="androidPreview"><img width="66" height="66" src="./i192.png" alt=""><strong>SchoolTime</strong><small>Android 8+ · APK 0.2.1 · 942 KB</small>'+
+ '<a class="primary" style="display:inline-flex;align-items:center;gap:8px;color:white;text-decoration:none;margin-top:8px" href="https://ab0utdash.github.io/SchoolTime/SchoolTime-0.2.1.apk" download="SchoolTime-0.2.1.apk">'+ic('download',19)+t('Установить','Installieren','Встановити','Install')+'</a></div>'+
+ '<h2>'+t('Как установить приложение и виджет','App und Widget installieren','Як встановити застосунок і віджет','Install the app and widget')+'</h2><ol>'+steps.map(step=>'<li>'+step+'</li>').join('')+'</ol>','guide')
 }
 function iphoneWidgets(){
  const names=[t('Маленький','Klein','Малий',"Small"),t('Средний','Mittel','Середній',"Medium"),t('Большой','Groß','Великий',"Large")];
@@ -748,15 +732,6 @@ document.addEventListener('click',async e=>{
  if(a==='device-ios'||a==='device-android'){
    widgetOS=a.slice(7);render();window.scrollTo(0,0);
    const heading=main.querySelector('h1');heading.tabIndex=-1;heading.focus({preventScroll:true});return
- }
- if(a==='exportWeek+'||a==='exportWeek-'){
-   exportMonday=plusDay(exportMonday,a.endsWith('+')?7:-7);render();
-   main.querySelector('[data-act="'+a+'"]').focus({preventScroll:true});return
- }
- if(a==='ics'&&widgetOS==='android'&&p()&&exportMonday){
-   const events=calendarEvents(exportMonday,p());
-   if(events.length)download(calendarFile(events,data.cls),'SchoolTime-'+data.cls+'-'+dayKey(exportMonday)+'.ics','text/calendar;charset=utf-8');
-   return
  }
  if(a==='setup')return setup();
  if(a==='advance')return advance();
