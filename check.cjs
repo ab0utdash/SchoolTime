@@ -22,7 +22,7 @@ for(data.lang=0;data.lang<4;data.lang++){
     assert(makeWidget(getProfile('5a')).includes('Preview class'));
   }
   widgetOS='';assert(widgets().includes('device-ios')&&widgets().includes('device-android'));
-  widgetOS='android';assert(!widgets().includes('Scriptable')&&widgets().includes('SchoolTime-0.2.1.apk')&&!widgets().includes('.ics')&&!widgets().includes('calendar.google'));
+  widgetOS='android';assert(!widgets().includes('Scriptable')&&widgets().includes('SchoolTime-0.3.0.apk')&&!widgets().includes('.ics')&&!widgets().includes('calendar.google'));
   widgetOS='ios';assert(widgets().includes('Scriptable')&&!widgets().includes('Android'));
 }
 `,{assert,TextEncoder});
