@@ -58,7 +58,10 @@ const Feedback=(()=>{
    el.querySelectorAll('button').forEach(b=>b.onclick=()=>feed(offset+(b.dataset.fb==='older'?10:-10)))
   }catch(e){if(n===seq)el.textContent=error(e)}
  }
+ const editLabel=()=>t('Изменить отзыв','Bewertung ändern','Змінити відгук','Edit review');
+ let current=null;
  function mount(){
+  current=null;
   if(admin===undefined)admin=owner();
   const choice=(k,icon,name,sub)=>action(k,'<span class="fb-icon">'+ic(icon,28)+'</span><span><strong>'+name+'</strong><small>'+sub+'</small></span><span aria-hidden="true">›</span>','card fb-choice');
   main.innerHTML='<div class="pageTitle"><h1>'+t('Обратная связь','Feedback','Зворотний зв’язок','Feedback')+'</h1></div>'+
@@ -71,18 +74,27 @@ const Feedback=(()=>{
    const a=b.dataset.fb;
    if(a==='admin'||a==='mine'){admin=a==='admin';offset=0;mount()}
    else if(a==='refresh'){offset=0;list();feed()}
-   else if(a==='reloadFeed')feed();else compose(a)
+   else if(a==='reloadFeed')feed();else compose(a,a==='rating'?current:null)
   });
   list();feed()
  }
  let requestNo=0;
  async function list(){
   const el=$('#fbList'),request=++requestNo;if(!el)return;
+  const rate=main.querySelector('[data-fb="rating"]');
+  if(rate)rate.disabled=true;
   el.innerHTML='<p>…</p>';
   try{
    const result=await api('list',{offset});
    if(request!==requestNo||!el.isConnected)return;
    const {items,total,unread,average}=result;
+   if(rate){
+    current=result.rating||null;
+    rate.disabled=false;
+    rate.querySelector('strong').textContent=current?editLabel():rating();
+    if(!rate.dataset.subtitle)rate.dataset.subtitle=rate.querySelector('small').textContent;
+    rate.querySelector('small').textContent=current?'★ '+current.stars+' / 5':rate.dataset.subtitle
+   }
    if(!items.length&&offset>0){offset=0;return list()}
    const stats=[t('Всего','Gesamt','Усього','Total')+' '+total,t('Непрочитанные','Ungelesen','Непрочитані','Unread')+' '+(unread||0)];
    if(admin&&average!=null)stats.push('★ '+t('Средняя оценка','Durchschnitt','Середня оцінка','Average rating')+' '+average+' / 5');
@@ -123,18 +135,19 @@ const Feedback=(()=>{
   }
  }
  const submit=label=>'<p class="fb-error" role="alert"></p><button class="primary" type="submit">'+label+'</button>';
- function compose(kind){
-  const isIdea=kind==='idea',id=random(16),optional=' ('+t('по желанию','optional','за бажанням','optional')+')';
+ function compose(kind,old){
+  const isIdea=kind==='idea',id=old?.id||random(16),optional=' ('+t('по желанию','optional','за бажанням','optional')+')';
   let stars=0;
   const field=(label,content,req=isIdea)=>'<label>'+label+(req?' *':optional)+content.replace('>',req?' required>':'>')+'</label>';
-  open('<h2>'+(isIdea?idea():rating())+'</h2><form class="fb-form">'+
+  open('<h2>'+(isIdea?idea():old?editLabel():rating())+'</h2><form class="fb-form">'+
     (isIdea?field(t('Название идеи','Titel','Назва ідеї','Idea title'),'<input name="title" maxlength="90">'):
      '<div class="fb-stars">'+[1,2,3,4,5].map(n=>'<button type="button" aria-label="'+n+' / 5" aria-pressed="false">'+ic('fbStar',32)+'</button>').join('')+'<output>– / 5</output></div>')+
     field(isIdea?t('Описание','Beschreibung','Опис','Description'):t('Комментарий','Kommentar','Коментар','Comment'),'<textarea name="body" maxlength="1600" rows="4"></textarea>')+
     '<div class="fb-pair">'+field(t('Имя или ник','Name oder Alias','Ім’я або нік','Name or nickname'),'<input name="name" maxlength="48" autocomplete="off">')+
     field(t('Класс','Klasse','Клас','Class'),'<select name="schoolClass"><option value="">—</option>'+Object.keys(paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select>')+'</div>'+
+    (old?.attached?'<label><input style="width:auto" type="checkbox" name="removeImage"> '+t('Удалить прежний скриншот','Bisherigen Screenshot entfernen','Видалити попередній знімок','Remove previous screenshot')+'</label>':'')+
     field(shot(),'<input name="image" type="file" accept="image/png,image/jpeg,image/webp">',false)+
-    '<p class="fine">'+(isIdea?t('Сообщение увидит администратор SchoolTime. Не отправляй пароли и чужие данные.','Nur die SchoolTime-Administration erhält deine Nachricht. Keine Passwörter oder Daten anderer angeben.','Повідомлення побачить адміністратор SchoolTime. Не надсилай паролів і чужих даних.','Your message goes to the SchoolTime administrator. Leave out passwords and other people’s details.'):notice())+'</p>'+submit(isIdea?send():publish())+'</form>','fb-modal');
+    '<p class="fine">'+(isIdea?t('Сообщение увидит администратор SchoolTime. Не отправляй пароли и чужие данные.','Nur die SchoolTime-Administration erhält deine Nachricht. Keine Passwörter oder Daten anderer angeben.','Повідомлення побачить адміністратор SchoolTime. Не надсилай паролів і чужих даних.','Your message goes to the SchoolTime administrator. Leave out passwords and other people’s details.'):old&&old.published!==1?t('Отзыв останется скрытым.','Die Bewertung bleibt verborgen.','Відгук залишиться прихованим.','This review will stay hidden.'):notice())+'</p>'+submit(isIdea?send():old?t('Сохранить изменения','Änderungen speichern','Зберегти зміни','Save changes'):publish())+'</form>','fb-modal');
   const buttons=dialog.querySelectorAll('.fb-stars button');
   buttons.forEach((b,i)=>b.onclick=()=>{
    stars=i+1;
@@ -142,12 +155,17 @@ const Feedback=(()=>{
    dialog.querySelector('output').textContent=stars+' / 5';
    dialog.querySelector('[role=alert]').textContent=''
   });
+  if(old){
+   for(const k of ['body','name','schoolClass'])dialog.querySelector('[name="'+k+'"]').value=old[k];
+   buttons[old.stars-1].click()
+  }
   bindForm(async(args,f)=>{
    if(!isIdea&&!stars){f.querySelector('[role=alert]').textContent=t('Выбери оценку','Wähle eine Bewertung','Обери оцінку','Choose a rating');return}
    const image=await compress(args.image);
-   await api('send',{...args,kind,id,stars,image,publish:!isIdea});
+   try{await api(old?'edit':'send',{...args,kind,id,stars,image,publish:!isIdea,updated:old?.updated})}
+   catch(e){if(e===409)list();throw e}
    if(f.isConnected&&dialog.open)dialog.close();
-   toast(t('Спасибо! Сообщение отправлено.','Danke! Nachricht gesendet.','Дякуємо! Повідомлення надіслано.','Thanks! Message sent.'));
+   toast(old?t('Отзыв изменён','Bewertung aktualisiert','Відгук змінено','Review updated'):t('Спасибо! Сообщение отправлено.','Danke! Nachricht gesendet.','Дякуємо! Повідомлення надіслано.','Thanks! Message sent.'));
    offset=0;list();feed()
   })
  }
