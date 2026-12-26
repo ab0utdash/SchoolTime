@@ -10,6 +10,9 @@ function save(){
 const t=(ru,de,ua,en)=>[ru,de,ua,en][data.lang],lang=()=>t("ru","de","uk","en");
 const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>'&#'+c.charCodeAt(0)+';');
 const icons={
+ feedback:'<path d="M7 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-5 4zM7 9h10M7 13h6"/>',
+ fbStar:'<path d="M12 2.5 15 9l7 .8-5.2 4.9 1.4 7L12 18l-6.2 3.7 1.4-7L2 9.8 9 9Z"/>',
+ fbIdea:'<path d="M9 17c0-3-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 5-4 8ZM10 21h4m-2-4v-6m-2-1 2 2 2-2"/>',
  home:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/>',
  grid:'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="14" y="3" width="7" height="7.5" rx="2"/><rect x="3" y="14" width="7.5" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
@@ -102,7 +105,7 @@ const importName=()=>t('Импорт','Import','Імпорт',"Import");
 const addName=()=>t('Добавить виджет','Widget hinzufügen','Додати віджет',"Add widget");
 const demoTag=()=>demo()?'<span class="demo">'+t('Демо','Demo','Демо',"Demo")+'</span>':'';
 function header(){
- const nav=[['home',homeName()],['cal',calName()],['grid',widName()],['settings',setName()]];
+ const nav=[['home',homeName()],['cal',calName()],['grid',widName()],['feedback',t('Отзывы','Feedback','Відгуки','Feedback')],['settings',setName()]];
  $('header').innerHTML='<div class="shell">'+btn('home','<img width="39" height="39" src="./logo.svg" alt="">SchoolTime','brand')+'<nav>'+nav.map(([a,b])=>btn(a,ic(a)+b,tab===a?'active':'')).join('')+'</nav><div class="tools">'+btn('lang',ic('earth',18)+t('RU','DE','UA',"EN")+ic('down',14),'language',t('Язык','Sprache','Мова','Language'))+btn('theme',ic(data.dark?'sun':'moon',21),'circle',t('Сменить тему','Design wechseln','Змінити тему',"Switch theme"))+'</div></div>';
 }
 function pageTitle(name,sub='',actions=''){
@@ -734,13 +737,13 @@ function download(content,name,type){
 }
 function render(){
  document.documentElement.lang=lang();document.documentElement.classList.toggle('dark',data.dark);
- header();main.innerHTML=({home,cal:calendar,grid:widgets,settings})[tab]();
+ header();if(tab==='feedback')return Feedback.mount();main.innerHTML=({home,cal:calendar,grid:widgets,settings})[tab]();
 }
 function resetDay(){let d=now();weekday=isWeekday(d)?d.getDay()-1:0;offset=isWeekday(d)?0:1}
 function go(a){dialog.close();if(a==='grid'){widgetOS='';exportMonday=null}tab=a;resetDay();render();window.scrollTo(0,0)}
 document.addEventListener('click',async e=>{
  const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
- if(['home','cal','grid','settings'].includes(a))return go(a);
+ if(['home','cal','grid','feedback','settings'].includes(a))return go(a);
  if(a==='close')return dialog.close();
  if(a==='device-ios'||a==='device-android'){
    widgetOS=a.slice(7);render();window.scrollTo(0,0);
@@ -796,7 +799,7 @@ document.addEventListener('click',async e=>{
  if(a==='export')return download(JSON.stringify({schooltime:2,className:data.cls,weeks:p().weeks}),'SchoolTime.json','application/json');
  if(a==='copy'){const code=makeWidget(p());try{await navigator.clipboard.writeText(code);toast(t('Код скопирован','Code kopiert','Код скопійовано',"Code copied"))}catch{open('<h2>SchoolTime</h2><textarea readonly rows="9">'+esc(code)+'</textarea>');$('textarea').select()}return}
  if(a==='reset'||a==='clearWeeks')return open('<h2>'+ (a==='reset'?t('Удалить все профили и расписания на этом устройстве?','Alle lokalen Profile und Pläne löschen?','Видалити всі локальні профілі й розклади?',"Delete all profiles and timetables on this device?"):t('Удалить импортированные недели этого класса?','Importierte Wochen dieser Klasse löschen?','Видалити імпортовані тижні цього класу?',"Delete all imported weeks for this class?"))+'</h2><div class="actions">'+btn('close',backName(),'secondary')+btn(a==='reset'?'erase':'remove',t('Удалить','Löschen','Видалити',"Delete"),'primary')+'</div>');
- if(a==='erase'){clearClassLinks();data.profiles={};data.cls='';save();return go('home')}
+ if(a==='erase'){clearClassLinks();data.profiles={};data.cls='';Feedback.forget();save();return go('home')}
  if(a==='remove'){p().weeks=[];save();return go('settings')}
  if(a==='lang')return open('<h2>'+t('Язык','Sprache','Мова',"Language")+'</h2>'+['Русский','Deutsch','Українська','English'].map((l,i)=>btn('lang'+i,l+(data.lang===i?ic('check'):''),'item')).join(''));
  if(a.startsWith('lang')){data.lang=+a.slice(4);save();dialog.close()}
@@ -807,8 +810,9 @@ document.addEventListener('click',async e=>{
  render()
 });
 Object.values(data.profiles).forEach(clearSharedTeachers);
+if(location.hash==='#feedback')tab='feedback';
 restoreClassLinks();
 let tick=dayKey(now())+hm(now());
-setInterval(()=>{let n=now(),key=dayKey(n)+hm(n);if(tick!==key&&!dialog.open){if(tick.slice(0,10)!==dayKey(n))resetDay();tick=key;if(tab!=='settings')render()}},3000);
+setInterval(()=>{let n=now(),key=dayKey(n)+hm(n);if(tick!==key&&!dialog.open){if(tick.slice(0,10)!==dayKey(n))resetDay();tick=key;if(tab!=='settings'&&tab!=='feedback')render()}},3000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
