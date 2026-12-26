@@ -16,7 +16,7 @@ const Feedback=(()=>{
   try{
    const r=await fetch(owner()?'/api/feedback':server,{method:'POST',signal:controller.signal,credentials:owner()?'same-origin':'omit',cache:'no-store',referrerPolicy:'strict-origin',
     headers:{'Content-Type':'text/plain;charset=UTF-8',...(owner()?{'X-SchoolTime':'inbox'}:{})},
-    body:JSON.stringify({op,...args,admin,key:admin?undefined:key()})});
+    body:JSON.stringify({op,...args,admin,key:admin||op==='feed'?undefined:key()})});
    if(!r.ok)throw r.status;
    return await r.json()
   }finally{clearTimeout(timer)}
@@ -41,6 +41,23 @@ const Feedback=(()=>{
  const action=(act,html,cls='soft')=>'<button type="button" class="'+cls+'" data-fb="'+act+'">'+html+'</button>';
  const hint=()=>t('Ответы доступны только здесь, в этом браузере или приложении. После сброса данных доступ к переписке пропадёт.','Antworten sind nur in diesem Browser oder dieser App verfügbar. Beim Zurücksetzen geht der Zugriff verloren.','Відповіді доступні тільки в цьому браузері або застосунку. Після скидання даних доступ зникне.','Replies are available only in this browser or app. Clearing data removes access.');
  const badge=i=>'<span class="fb-badge s'+i+'">'+stage(i)+'</span>';
+ const publish=()=>t('Опубликовать отзыв','Bewertung veröffentlichen','Опублікувати відгук','Publish review');
+ const notice=()=>t('Все увидят оценку и комментарий. Не указывай в тексте личные данные. Имя, класс, скриншот и переписка останутся закрытыми.','Alle sehen Sterne und Kommentar. Keine persönlichen Daten im Text angeben. Name, Klasse, Screenshot und Antworten bleiben privat.','Усі побачать оцінку й коментар. Не вказуй особистих даних у тексті. Ім’я, клас, скриншот і листування залишаться приватними.','Everyone can see the rating and comment. Leave personal details out of the text. Name, class, screenshot and replies stay private.');
+ let seq=0;
+ async function feed(offset=0){if(admin)return;
+  const el=$('#reviews');if(!el)return;
+  const n=++seq;
+  try{
+   const {items,total,average}=await api('feed',{offset});
+   if(n!==seq||!el.isConnected)return;
+   if(offset&&!items.length)return feed();
+   el.innerHTML=total?'<p class="fine">★ '+average+' / 5 · '+t('Всего','Gesamt','Усього','Total')+' '+total+'</p>'+
+    items.map(x=>'<article style="border-top:1px solid var(--line);padding:16px 0"><div class="fb-line"><strong style="color:var(--accent)" aria-label="'+x.stars+' / 5">'+'★'.repeat(x.stars)+'☆'.repeat(5-x.stars)+'</strong><small>'+new Date(x.created).toLocaleDateString(lang())+'</small></div>'+(x.body?'<div dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;line-height:1.5">'+esc(x.body)+'</div>':'')+'</article>').join('')+
+    '<div class="actions">'+(offset?action('olderBack','← '+t('Назад','Zurück','Назад','Back')):'')+(offset+10<total?action('older',t('Далее','Weiter','Далі','Next')+' →'):'')+'</div>':
+    '<p class="fb-empty">'+t('Публичных отзывов пока нет','Noch keine öffentlichen Bewertungen','Публічних відгуків поки немає','No public reviews yet')+'</p>';
+   el.querySelectorAll('button').forEach(b=>b.onclick=()=>feed(offset+(b.dataset.fb==='older'?10:-10)))
+  }catch(e){if(n===seq)el.textContent=error(e)}
+ }
  function mount(){
   if(admin===undefined)admin=owner();
   const choice=(k,icon,name,sub)=>action(k,'<span class="fb-icon">'+ic(icon,28)+'</span><span><strong>'+name+'</strong><small>'+sub+'</small></span><span aria-hidden="true">›</span>','card fb-choice');
@@ -48,14 +65,15 @@ const Feedback=(()=>{
    (owner()?'<div class="toggle fb-mode">'+action('admin',inbox(),admin?'selected':'')+action('mine',mine(),admin?'':'selected')+'</div>':'')+
    (admin?'':'<div class="fb-choices">'+choice('rating','fbStar',rating(),t('От 1 до 5 звёзд, можно анонимно','1 bis 5 Sterne, auch anonym','Від 1 до 5 зірок, можна анонімно','1 to 5 stars, anonymously if you like'))+
    choice('idea','fbIdea',idea(),t('Что стоит добавить или изменить?','Was fehlt dir noch?','Що варто додати або змінити?','What should we add or change?'))+'</div>')+
+   (admin?'':wrap('<div class="fb-line"><h2>'+t('Все отзывы','Alle Bewertungen','Усі відгуки','All reviews')+'</h2>'+action('reloadFeed',t('Обновить','Aktualisieren','Оновити','Refresh'),'link')+'</div><div id="reviews" aria-live="polite">…</div>','fb-list')+'<div style="height:var(--gap)"></div>')+
    wrap('<div class="fb-line"><h2>'+(admin?inbox():mine())+'</h2>'+action('refresh',t('Обновить','Aktualisieren','Оновити','Refresh'),'link')+'</div><div id="fbList" aria-live="polite"></div>'+(admin?'':'<p class="fine">'+hint()+'</p>'),'fb-list');
   main.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{
    const a=b.dataset.fb;
    if(a==='admin'||a==='mine'){admin=a==='admin';offset=0;mount()}
-   else if(a==='refresh'){offset=0;list()}
-   else compose(a)
+   else if(a==='refresh'){offset=0;list();feed()}
+   else if(a==='reloadFeed')feed();else compose(a)
   });
-  list()
+  list();feed()
  }
  let requestNo=0;
  async function list(){
@@ -116,7 +134,7 @@ const Feedback=(()=>{
     '<div class="fb-pair">'+field(t('Имя или ник','Name oder Alias','Ім’я або нік','Name or nickname'),'<input name="name" maxlength="48" autocomplete="off">')+
     field(t('Класс','Klasse','Клас','Class'),'<select name="schoolClass"><option value="">—</option>'+Object.keys(paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select>')+'</div>'+
     field(shot(),'<input name="image" type="file" accept="image/png,image/jpeg,image/webp">',false)+
-    '<p class="fine">'+t('Сообщение увидит администратор SchoolTime. Не отправляй пароли и чужие данные.','Nur die SchoolTime-Administration erhält deine Nachricht. Keine Passwörter oder Daten anderer angeben.','Повідомлення побачить адміністратор SchoolTime. Не надсилай паролів і чужих даних.','Your message goes to the SchoolTime administrator. Leave out passwords and other people’s details.')+'</p>'+submit(send())+'</form>','fb-modal');
+    '<p class="fine">'+(isIdea?t('Сообщение увидит администратор SchoolTime. Не отправляй пароли и чужие данные.','Nur die SchoolTime-Administration erhält deine Nachricht. Keine Passwörter oder Daten anderer angeben.','Повідомлення побачить адміністратор SchoolTime. Не надсилай паролів і чужих даних.','Your message goes to the SchoolTime administrator. Leave out passwords and other people’s details.'):notice())+'</p>'+submit(isIdea?send():publish())+'</form>','fb-modal');
   const buttons=dialog.querySelectorAll('.fb-stars button');
   buttons.forEach((b,i)=>b.onclick=()=>{
    stars=i+1;
@@ -127,10 +145,10 @@ const Feedback=(()=>{
   bindForm(async(args,f)=>{
    if(!isIdea&&!stars){f.querySelector('[role=alert]').textContent=t('Выбери оценку','Wähle eine Bewertung','Обери оцінку','Choose a rating');return}
    const image=await compress(args.image);
-   await api('send',{...args,kind,id,stars,image});
+   await api('send',{...args,kind,id,stars,image,publish:!isIdea});
    if(f.isConnected&&dialog.open)dialog.close();
    toast(t('Спасибо! Сообщение отправлено.','Danke! Nachricht gesendet.','Дякуємо! Повідомлення надіслано.','Thanks! Message sent.'));
-   offset=0;list()
+   offset=0;list();feed()
   })
  }
  async function thread(id){
@@ -144,15 +162,22 @@ const Feedback=(()=>{
    open('<h2>'+title(x)+'</h2>'+badge(x.stage)+
     message(author(x),x.created,x.body,x.image?'<img alt="'+shot()+'" src="'+esc(x.image)+'">':'',!admin)+
     x.conversation.map(m=>message(m.admin?'SchoolTime':author(x),m.time,m.note,m.stage===null?'':badge(m.stage),m.admin===admin)).join('')+
+    (x.kind==='rating'&&(x.published===1||(!admin&&x.published===0))?'<p class="fine">'+(x.published===1?t('Отзыв виден всем','Bewertung ist öffentlich','Відгук бачать усі','Public review'):notice())+'</p>'+action('visibility',x.published===1?t('Скрыть отзыв','Bewertung ausblenden','Приховати відгук','Hide review'):publish())+'<div role="alert"></div>':'')+
     (allow?'<form class="fb-form">'+(admin?'<label>'+t('Статус','Status','Статус','Status')+'<select name="stage">'+[0,1,2].map(n=>'<option value="'+n+'" '+(n===x.stage?'selected':'')+'>'+stage(n)+'</option>').join('')+'</select></label>':'')+
     '<label>'+t('Ответ','Antwort','Відповідь','Reply')+'<textarea name="note" rows="3" maxlength="1200" '+(admin?'':'required')+'></textarea></label>'+submit(admin?t('Сохранить и отправить','Speichern und senden','Зберегти й надіслати','Save and send'):send())+'</form>':'')+
     '<div class="fb-delete">'+action('remove',t('Удалить переписку','Unterhaltung löschen','Видалити листування','Delete conversation'),'link')+'<div role="alert"></div></div>','fb-modal');
+   const vis=dialog.querySelector('[data-fb=visibility]');
+   if(vis)vis.onclick=async()=>{
+    vis.disabled=true;
+    try{await api('visibility',{id,publish:x.published===0});if(vis.isConnected)dialog.close();feed();list()}
+    catch(e){vis.nextElementSibling.textContent=error(e);vis.disabled=false}
+   };
    const del=dialog.querySelector('[data-fb=remove]');
    del.onclick=()=>{
     del.textContent=t('Удалить у обоих навсегда?','Für beide endgültig löschen?','Видалити для обох назавжди?','Permanently delete for both?');
     del.onclick=async()=>{
      del.disabled=true;
-     try{await api('delete',{id});if(del.isConnected)dialog.close();list()}
+     try{await api('delete',{id});if(del.isConnected)dialog.close();list();feed()}
      catch(e){del.nextElementSibling.textContent=error(e);del.disabled=false}
     }
    };
